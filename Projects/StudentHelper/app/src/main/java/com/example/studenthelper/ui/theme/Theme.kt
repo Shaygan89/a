@@ -1,12 +1,9 @@
 package com.example.studenthelper.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,46 +14,48 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF465EBD),
+    primary = Color(0xFF765B40),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFDEE2FF),
-    onPrimaryContainer = Color(0xFF001452),
-    secondary = Color(0xFF585D72),
+    primaryContainer = Color(0xFFF1DFCC),
+    onPrimaryContainer = Color(0xFF28190B),
+    secondary = Color(0xFF6B5D4F),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE0E2F9),
-    onSecondaryContainer = Color(0xFF151A2C),
-    tertiary = Color(0xFF75546F),
+    secondaryContainer = Color(0xFFEDE0D2),
+    onSecondaryContainer = Color(0xFF251A10),
+    tertiary = Color(0xFF745B52),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFD7F4),
-    onTertiaryContainer = Color(0xFF2C122A),
-    background = Color(0xFFF7F7FC),
-    onBackground = Color(0xFF191B23),
-    surface = Color(0xFFF7F7FC),
-    onSurface = Color(0xFF191B23),
-    surfaceVariant = Color(0xFFE3E5F1),
-    onSurfaceVariant = Color(0xFF454752),
+    tertiaryContainer = Color(0xFFF2DED7),
+    onTertiaryContainer = Color(0xFF2B1712),
+    background = Color(0xFFFAF7F2),
+    onBackground = Color(0xFF201A15),
+    surface = Color(0xFFFAF7F2),
+    onSurface = Color(0xFF201A15),
+    surfaceVariant = Color(0xFFECE5DD),
+    surfaceContainerLow = Color(0xFFF4F1EC),
+    onSurfaceVariant = Color(0xFF4D453D),
     error = Color(0xFFBA1A1A),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFB9C4FF),
-    onPrimary = Color(0xFF102777),
-    primaryContainer = Color(0xFF2D438F),
-    onPrimaryContainer = Color(0xFFDEE2FF),
-    secondary = Color(0xFFC3C6E0),
-    secondaryContainer = Color(0xFF41465A),
-    onSecondaryContainer = Color(0xFFE0E2F9),
-    tertiary = Color(0xFFE4B9D9),
-    tertiaryContainer = Color(0xFF5B3C56),
-    onTertiaryContainer = Color(0xFFFFD7F4),
-    background = Color(0xFF11131A),
-    onBackground = Color(0xFFE3E1EA),
-    surface = Color(0xFF11131A),
-    onSurface = Color(0xFFE3E1EA),
-    surfaceVariant = Color(0xFF444653),
-    onSurfaceVariant = Color(0xFFC5C6D3),
+    primary = Color(0xFFD9B995),
+    onPrimary = Color(0xFF402D18),
+    primaryContainer = Color(0xFF5B432C),
+    onPrimaryContainer = Color(0xFFF1DFCC),
+    secondary = Color(0xFFD6C3AE),
+    secondaryContainer = Color(0xFF504336),
+    onSecondaryContainer = Color(0xFFEDE0D2),
+    tertiary = Color(0xFFDABDB2),
+    tertiaryContainer = Color(0xFF563F37),
+    onTertiaryContainer = Color(0xFFF2DED7),
+    background = Color(0xFF191410),
+    onBackground = Color(0xFFEAE1D8),
+    surface = Color(0xFF191410),
+    onSurface = Color(0xFFEAE1D8),
+    surfaceVariant = Color(0xFF494139),
+    surfaceContainerLow = Color(0xFF25211D),
+    onSurfaceVariant = Color(0xFFD0C4B8),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6)
@@ -65,18 +64,10 @@ private val DarkColors = darkColorScheme(
 @Composable
 fun StudentHelperTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
     val view = LocalView.current
-    val colors = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
+    val colors = if (darkTheme) DarkColors else LightColors
 
     if (!view.isInEditMode) {
         // System-bar styling is static for the current theme. DisposableEffect

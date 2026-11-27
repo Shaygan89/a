@@ -1,11 +1,17 @@
 package com.example.studenthelper.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 //import androidx.compose.animation.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,8 +24,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -44,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +58,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,10 +67,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studenthelper.data.StudyTask
 import com.example.studenthelper.data.TaskType
-import kotlin.math.roundToInt
 
 @Composable
 fun StudyHeader() {
+    val fa = LocalPersian.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -70,20 +79,20 @@ fun StudyHeader() {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "STUDENT HELPER",
+                text = "همراهِ تحصیلی",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Your study space",
+                text = text("Your study space", "فضای مطالعهٔ شما", fa),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Text(
-                text = "Keep every deadline in sight.",
+                text = text("Keep every deadline in sight.", "همهٔ موعدها را به‌موقع پیگیری کنید.", fa),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -109,7 +118,8 @@ fun StudyHeader() {
 @Composable
 fun TomorrowProgressCard(
     total: Int,
-    completed: Int
+    completed: Int,
+    allTomorrowTasksComplete: Boolean
 ) {
     val targetProgress = if (total == 0) 0f else completed.toFloat() / total.toFloat()
     val animatedProgress by animateFloatAsState(
@@ -117,23 +127,31 @@ fun TomorrowProgressCard(
         animationSpec = tween(durationMillis = 650, easing = FastOutSlowInEasing),
         label = "tomorrowProgress"
     )
-    val percentage = (targetProgress * 100).roundToInt()
+    val fa = LocalPersian.current
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(
+            topStart = 26.dp,
+            topEnd = 26.dp,
+            bottomEnd = 12.dp,
+            bottomStart = 12.dp
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = tween(300))
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "TOMORROW'S PROGRESS",
+                        text = text("TOMORROW'S TASKS", "کارهای فردا", fa),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
                         letterSpacing = 1.1.sp,
@@ -141,22 +159,9 @@ fun TomorrowProgressCard(
                     )
                     Spacer(modifier = Modifier.height(5.dp))
                     Text(
-                        text = if (total == 0) "You're all clear" else "$completed of $total completed",
+                        text = if (total == 0) text("You're all clear", "برای فردا کاری ندارید", fa) else text("$completed of $total completed", "${completed.toPersianDigits()} از ${total.toPersianDigits()} انجام‌شده", fa),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.09f)
-                ) {
-                    Text(
-                        text = if (total == 0) "—" else "$percentage%",
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
@@ -171,39 +176,46 @@ fun TomorrowProgressCard(
                 trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
             )
 
-            Text(
-                text = if (total == 0) {
-                    "No homework or exams are due tomorrow."
-                } else {
-                    "Only tasks due tomorrow are counted here."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-            )
+            AnimatedVisibility(
+                visible = allTomorrowTasksComplete,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Text(
+                    text = "از باقی روز خود لذت ببرید!",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                )
+            }
         }
     }
 }
+
+private fun Int.toPersianDigits(): String = toString().map { digit ->
+    if (digit in '0'..'9') ('۰'.code + digit.code - '0'.code).toChar() else digit
+}.joinToString("")
 
 @Composable
 fun TaskFilters(
     selected: String,
     onSelected: (String) -> Unit
 ) {
+    val fa = LocalPersian.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
             selected = selected == "ALL",
             onClick = { onSelected("ALL") },
-            label = { Text("All") }
+            label = { Text(text("All", "همه", fa)) }
         )
         FilterChip(
             selected = selected == "HOMEWORK",
             onClick = { onSelected("HOMEWORK") },
-            label = { Text("Homework") }
+            label = { Text(text("Homework", "تکلیف", fa)) }
         )
         FilterChip(
             selected = selected == "EXAM",
             onClick = { onSelected("EXAM") },
-            label = { Text("Exams") }
+            label = { Text(text("Exams", "امتحان", fa)) }
         )
     }
 }
@@ -218,23 +230,25 @@ fun TaskCard(
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val fa = LocalPersian.current
     // Popup state is transient; saving it in a Bundle for every lazy-list row
     // adds needless save/restore work as the list grows.
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val isOverdue = !task.isCompleted && task.dueDateEpochDay < todayEpochDay
-    val dueLabel = remember(task.dueDateEpochDay, todayEpochDay, task.isCompleted) {
+    val dueLabel = remember(task.dueDateEpochDay, todayEpochDay, task.isCompleted, fa) {
         taskDueLabel(
             dueDateEpochDay = task.dueDateEpochDay,
             todayEpochDay = todayEpochDay,
-            isCompleted = task.isCompleted
+            isCompleted = task.isCompleted,
+            isPersian = fa
         )
     }
 
     val cardColor by animateColorAsState(
         targetValue = if (task.isCompleted) {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.surfaceVariant
         } else {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = tween(300),
         label = "taskCardColor"
@@ -288,7 +302,7 @@ fun TaskCard(
                 ) { completed ->
                     Icon(
                         imageVector = if (completed) Icons.Filled.Check else Icons.Outlined.RadioButtonUnchecked,
-                        contentDescription = if (completed) "Mark as not completed" else "Mark as completed",
+                        contentDescription = if (completed) text("Mark as not completed", "علامت‌گذاری به‌عنوان انجام‌نشده", fa) else text("Mark as completed", "علامت‌گذاری به‌عنوان انجام‌شده", fa),
                         modifier = Modifier.size(21.dp)
                     )
                 }
@@ -333,7 +347,7 @@ fun TaskCard(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "Task options",
+                        contentDescription = text("Task options", "گزینه‌های کار", fa),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -343,7 +357,7 @@ fun TaskCard(
                     onDismissRequest = { menuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Rename") },
+                        text = { Text(text("Rename", "ویرایش", fa)) },
                         leadingIcon = {
                             Icon(imageVector = Icons.Filled.Edit, contentDescription = null)
                         },
@@ -353,7 +367,7 @@ fun TaskCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete") },
+                        text = { Text(text("Delete", "حذف", fa)) },
                         leadingIcon = {
                             Icon(imageVector = Icons.Filled.Delete, contentDescription = null)
                         },
@@ -370,6 +384,7 @@ fun TaskCard(
 
 @Composable
 private fun TaskTypeTag(type: TaskType) {
+    val fa = LocalPersian.current
     val background = if (type == TaskType.HOMEWORK) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -386,7 +401,7 @@ private fun TaskTypeTag(type: TaskType) {
         color = background
     ) {
         Text(
-            text = if (type == TaskType.HOMEWORK) "Homework" else "Exam",
+            text = if (type == TaskType.HOMEWORK) text("Homework", "تکلیف", fa) else text("Exam", "امتحان", fa),
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Medium,
@@ -397,15 +412,16 @@ private fun TaskTypeTag(type: TaskType) {
 
 @Composable
 fun EmptyTaskState(selectedFilter: String) {
+    val fa = LocalPersian.current
     val message = when (selectedFilter) {
-        "HOMEWORK" -> "No homework yet"
-        "EXAM" -> "No exams yet"
-        else -> "Your task list is empty"
+        "HOMEWORK" -> text("No homework yet", "هنوز تکلیفی ندارید", fa)
+        "EXAM" -> text("No exams yet", "هنوز امتحانی ندارید", fa)
+        else -> text("Your task list is empty", "فهرست کارها خالی است", fa)
     }
     val subtitle = when (selectedFilter) {
-        "HOMEWORK" -> "Homework you add will appear here."
-        "EXAM" -> "Your upcoming exams will appear here."
-        else -> "Add a homework or exam and keep its deadline here."
+        "HOMEWORK" -> text("Homework you add will appear here.", "تکالیفی که اضافه کنید اینجا نمایش داده می‌شوند.", fa)
+        "EXAM" -> text("Your upcoming exams will appear here.", "امتحان‌های پیش رو اینجا نمایش داده می‌شوند.", fa)
+        else -> text("Add a homework or exam and keep its deadline here.", "تکلیف یا امتحان اضافه کنید و موعدش را پیگیری کنید.", fa)
     }
 
     Card(
@@ -448,34 +464,33 @@ fun RenameTaskDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
+    val fa = LocalPersian.current
     var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename task") },
-        text = {
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Task name") }
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = title.isNotBlank(),
-                onClick = { onSave(title.trim()) }
-            ) {
-                Text("Save")
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(text("Rename task", "ویرایش کار", fa)) },
+            text = {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(text("Task name", "عنوان کار", fa)) }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = title.isNotBlank(),
+                    onClick = { onSave(title.trim()) }
+                ) { Text(text("Save", "ذخیره", fa)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(text("Cancel", "انصراف", fa)) }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
+        )
+    }
 }
 
 @Composable
@@ -484,19 +499,20 @@ fun DeleteTaskDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Delete task?") },
-        text = { Text("\"${task.title}\" will be permanently removed from this device.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
+    val fa = LocalPersian.current
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(text("Delete task?", "این کار حذف شود؟", fa)) },
+            text = { Text(text("\"${task.title}\" will be permanently removed from this device.", "«${task.title}» برای همیشه از این دستگاه حذف می‌شود.", fa)) },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text(text("Delete", "حذف", fa), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(text("Cancel", "انصراف", fa)) }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
+        )
+    }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -25,13 +26,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.studenthelper.data.TaskType
@@ -40,7 +45,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val ADD_TASK_DATE_FORMATTER: DateTimeFormatter by lazy {
-    DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault())
+    DateTimeFormatter.ofPattern("EEE، d MMM yyyy", Locale.forLanguageTag("fa"))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +54,7 @@ fun AddTaskBottomSheet(
     onDismiss: () -> Unit,
     onSave: (title: String, type: TaskType, dueDateEpochDay: Long) -> Unit
 ) {
+    val fa = LocalPersian.current
     var title by rememberSaveable { mutableStateOf("") }
     var selectedTypeName by rememberSaveable { mutableStateOf(TaskType.HOMEWORK.name) }
     var selectedDueDate by rememberSaveable {
@@ -61,10 +67,15 @@ fun AddTaskBottomSheet(
         LocalDate.ofEpochDay(selectedDueDate).format(ADD_TASK_DATE_FORMATTER)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 20.dp),
@@ -72,12 +83,12 @@ fun AddTaskBottomSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Add a task",
+                    text = text("Add a task", "افزودن کار", fa),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Add the details and set your deadline.",
+                    text = text("Add the details and set your deadline.", "جزئیات را وارد و موعد را مشخص کنید.", fa),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -87,15 +98,15 @@ fun AddTaskBottomSheet(
                 value = title,
                 onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Task name") },
-                placeholder = { Text("For example, Math exercises") },
+                label = { Text(text("Task name", "عنوان کار", fa)) },
+                placeholder = { Text(text("For example, Math exercises", "مثلاً تمرین‌های ریاضی", fa)) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp)
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Task type",
+                    text = text("Task type", "نوع کار", fa),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -103,19 +114,19 @@ fun AddTaskBottomSheet(
                     FilterChip(
                         selected = selectedType == TaskType.HOMEWORK,
                         onClick = { selectedTypeName = TaskType.HOMEWORK.name },
-                        label = { Text("Homework") }
+                        label = { Text(text("Homework", "تکلیف", fa)) }
                     )
                     FilterChip(
                         selected = selectedType == TaskType.EXAM,
                         onClick = { selectedTypeName = TaskType.EXAM.name },
-                        label = { Text("Exam") }
+                        label = { Text(text("Exam", "امتحان", fa)) }
                     )
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Deadline",
+                    text = text("Deadline", "موعد", fa),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -141,8 +152,9 @@ fun AddTaskBottomSheet(
                     .height(54.dp),
                 shape = RoundedCornerShape(18.dp)
             ) {
-                Text("Save task", style = MaterialTheme.typography.titleMedium)
+                Text(text("Save task", "ذخیرهٔ کار", fa), style = MaterialTheme.typography.titleMedium)
             }
+        }
         }
     }
 
@@ -162,30 +174,33 @@ private fun DueDatePickerDialog(
     onDismiss: () -> Unit,
     onSelect: (Long) -> Unit
 ) {
+    val fa = LocalPersian.current
     val pickerState = rememberDatePickerState(
         initialSelectedDateMillis = epochDayToPickerMillis(initialDateEpochDay)
     )
 
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    pickerState.selectedDateMillis?.let { millis ->
-                        onSelect(pickerMillisToEpochDay(millis))
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        DatePickerDialog(
+            onDismissRequest = onDismiss,
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            onSelect(pickerMillisToEpochDay(millis))
+                        }
+                        onDismiss()
                     }
-                    onDismiss()
+                ) {
+                    Text(text("Select", "انتخاب", fa))
                 }
-            ) {
-                Text("Select")
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(text("Cancel", "انصراف", fa))
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
+        ) {
+            DatePicker(state = pickerState)
         }
-    ) {
-        DatePicker(state = pickerState)
     }
 }
